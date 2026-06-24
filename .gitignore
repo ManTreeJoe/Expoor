@@ -1,0 +1,77 @@
+# Learn more https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files
+
+# dependencies
+node_modules/
+
+# Expo
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+
+# Metro
+.metro-health-check*
+
+# debug
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# macOS
+.DS_Store
+*.pem
+
+# -----------------------------------------------------------------------------
+# Secrets — NEVER commit. Keys live in env vars / secret stores only.
+# -----------------------------------------------------------------------------
+.env
+.env.*
+!.env.example
+*.p8
+*.p12
+*.keystore
+*.jks
+*.key
+*.mobileprovision
+*.cer
+*.certSigningRequest
+google-services.json
+GoogleService-Info.plist
+code-signing/private-key.pem
+
+# -----------------------------------------------------------------------------
+# Native projects: WE COMMIT THESE.
+# This repo owns its prebuild output (we are not using Continuous Native
+# Generation at build time), so ios/ and android/ are tracked. We only ignore
+# their *build artifacts* below.
+# -----------------------------------------------------------------------------
+
+# iOS build artifacts
+ios/build/
+ios/Pods/
+ios/*.xcworkspace/xcuserdata/
+ios/*.xcodeproj/xcuserdata/
+ios/.xcode.env.local
+*.ipa
+*.dSYM.zip
+*.dSYM
+
+# Android build artifacts
+android/.gradle/
+android/build/
+android/app/build/
+android/.cxx/
+android/local.properties
+android/app/release/
+*.aab
+*.apk
+
+# Fastlane
+fastlane/report.xml
+fastlane/Preview.html
+fastlane/screenshots/**/*.png
+fastlane/test_output/
+fastlane/README.md
+
+# typescript
+*.tsbuildinfo

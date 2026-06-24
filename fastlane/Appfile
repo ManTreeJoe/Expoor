@@ -1,0 +1,12 @@
+# Apple / app identity for Fastlane.
+# Values are read from the environment so nothing personal is committed.
+# Populate these in your .env (see .env.example) or shell before running lanes.
+
+app_identifier(ENV["IOS_BUNDLE_ID"] || "com.expoor.app")
+apple_id(ENV["APPLE_ID"])                 # your Apple Developer login email
+
+itc_team_id(ENV["APP_STORE_CONNECT_TEAM_ID"])  # App Store Connect team id
+team_id(ENV["APPLE_DEVELOPER_TEAM_ID"])        # Developer Portal team id
+
+# For App Store Connect API key auth (recommended over Apple ID + password),
+# the keys are wired up in the Fastfile via APP_STORE_CONNECT_* env vars.

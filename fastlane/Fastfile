@@ -1,0 +1,106 @@
+# Fastlane lanes for Expoor — iOS-first, no EAS.
+#
+# Auth: lanes use an App Store Connect API key (.p8) via env vars, which is the
+# modern, 2FA-free path. Set APP_STORE_CONNECT_KEY_ID / _ISSUER_ID / _KEY_P8
+# (see .env.example). Falls back to Apple ID if the key is absent.
+
+default_platform(:ios)
+
+def app_store_connect_api_key_if_available
+  return nil unless ENV["APP_STORE_CONNECT_KEY_ID"] && ENV["APP_STORE_CONNECT_KEY_P8"]
+
+  app_store_connect_api_key(
+    key_id: ENV["APP_STORE_CONNECT_KEY_ID"],
+    issuer_id: ENV["APP_STORE_CONNECT_ISSUER_ID"],
+    key_content: ENV["APP_STORE_CONNECT_KEY_P8"], # raw PEM contents of the .p8
+    is_key_content_base64: false,
+    in_house: false
+  )
+end
+
+WORKSPACE = "ios/Expoor.xcworkspace"
+SCHEME = "Expoor"
+
+platform :ios do
+  desc "One-time (or rotate) signing bootstrap: generate/fetch certs + profiles via match"
+  lane :certs do
+    app_store_connect_api_key_if_available
+    # readonly:false so this run is allowed to CREATE assets in the certs repo.
+    match(type: "appstore", readonly: false)
+    match(type: "development", readonly: false)
+  end
+
+  desc "Fetch existing signing assets (read-only). Run on a fresh machine."
+  lane :sync_certs do
+    app_store_connect_api_key_if_available
+    match(type: "appstore", readonly: true)
+  end
+
+  desc "Build a signed .ipa locally (no upload). Output: ./build/Expoor.ipa"
+  lane :build_local do
+    app_store_connect_api_key_if_available
+    match(type: "appstore", readonly: true)
+
+    build_app(
+      workspace: WORKSPACE,
+      scheme: SCHEME,
+      configuration: "Release",
+      export_method: "app-store",
+      output_directory: "./build",
+      output_name: "Expoor.ipa",
+      clean: true
+    )
+    UI.success("Signed IPA at ./build/Expoor.ipa")
+  end
+
+  desc "Build + upload to TestFlight"
+  lane :beta do
+    api_key = app_store_connect_api_key_if_available
+    match(type: "appstore", readonly: true)
+
+    # Auto-bump the build number to the next TestFlight number.
+    increment_build_number(
+      xcodeproj: "ios/Expoor.xcodeproj",
+      build_number: latest_testflight_build_number(api_key: api_key).to_i + 1
+    )
+
+    build_app(
+      workspace: WORKSPACE,
+      scheme: SCHEME,
+      configuration: "Release",
+      export_method: "app-store",
+      output_directory: "./build",
+      output_name: "Expoor.ipa"
+    )
+
+    upload_to_testflight(
+      api_key: api_key,
+      skip_waiting_for_build_processing: true
+    )
+    UI.success("Uploaded to TestFlight 🚀")
+  end
+end
+
+platform :android do
+  desc "Build a signed release APK locally. Output: android/app/build/outputs/apk/release/"
+  lane :build_local do
+    gradle(project_dir: "android", task: "clean")
+    gradle(
+      project_dir: "android",
+      task: "assemble",
+      build_type: "Release"
+    )
+    UI.success("APK in android/app/build/outputs/apk/release/")
+  end
+
+  desc "Build a signed release AAB (for Play Console). Output: .../bundle/release/"
+  lane :bundle_release do
+    gradle(project_dir: "android", task: "clean")
+    gradle(
+      project_dir: "android",
+      task: "bundle",
+      build_type: "Release"
+    )
+    UI.success("AAB in android/app/build/outputs/bundle/release/")
+  end
+end

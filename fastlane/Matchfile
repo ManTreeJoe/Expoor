@@ -1,0 +1,22 @@
+# fastlane match configuration.
+#
+# `match` stores your iOS signing certificates and provisioning profiles,
+# encrypted, in a DEDICATED PRIVATE git repo (NOT this app repo). Every machine
+# then runs `match` to fetch + install them — no manual cert juggling.
+#
+# Create that private repo first (e.g. github.com/you/expoor-certificates),
+# then set MATCH_GIT_URL in your environment.
+
+git_url(ENV["MATCH_GIT_URL"])        # e.g. https://github.com/you/expoor-certificates.git
+storage_mode("git")
+
+# "appstore" for TestFlight / App Store builds. Use "development" to also
+# provision local device debugging.
+type("appstore")
+
+app_identifier([ENV["IOS_BUNDLE_ID"] || "com.expoor.app"])
+username(ENV["APPLE_ID"])
+
+# Read-only by default so day-to-day builds never mutate the certs repo.
+# The one-time bootstrap (`fastlane ios certs`) overrides this to false.
+readonly(true)
